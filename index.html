@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CRUD App</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <h1>CRUD App with MongoDB Atlas</h1>
+
+  <!-- Form -->
+  <form id="userForm">
+    <input type="text" id="name" placeholder="Enter Name" required>
+    <input type="email" id="email" placeholder="Enter Email" required>
+    <input type="text" id="phone" placeholder="Enter Phone" required>
+    <button type="submit">Add User</button>
+  </form>
+
+  <!-- User List -->
+  <h2>User List</h2>
+  <ul id="userList"></ul>
+
+  <script>
+    const API_URL = "http://localhost:5000";
+
+    // Fetch and display users
+    async function fetchUsers() {
+      const res = await fetch(`${API_URL}/users`);
+      const users = await res.json();
+      const list = document.getElementById("userList");
+      list.innerHTML = "";
+
+      users.forEach(user => {
+        const li = document.createElement("li");
+        li.innerHTML = `
+          ${user.name} - ${user.email} - ${user.phone}
+          <button onclick="editUser('${user._id}', '${user.name}', '${user.email}', '${user.phone}')">✏️ Edit</button>
+          <button onclick="deleteUser('${user._id}')">🗑️ Delete</button>
+        `;
+        list.appendChild(li);
+      });
+    }
+
+    // Create user
+    document.getElementById("userForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const name = document.getElementById("name").value;
+      const email = document.getElementById("email").value;
+      const phone = document.getElementById("phone").value;
+
+      await fetch(`${API_URL}/create`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, email, phone })
+      });
+
+      document.getElementById("userForm").reset();
+      fetchUsers();
+    });
+
+    // Delete user
+    async function deleteUser(id) {
+      await fetch(`${API_URL}/delete/${id}`, { method: "DELETE" });
+      fetchUsers();
+    }
+
+    // Edit user
+    async function editUser(id, name, email, phone) {
+      const newName = prompt("Enter new name:", name);
+      const newEmail = prompt("Enter new email:", email);
+      const newPhone = prompt("Enter new phone:", phone);
+
+      if (newName && newEmail && newPhone) {
+        await fetch(`${API_URL}/update/${id}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: newName, email: newEmail, phone: newPhone })
+        });
+        fetchUsers();
+      }
+    }
+
+    // Load users on page load
+    fetchUsers();
+  </script>
+</body>
+</html>
